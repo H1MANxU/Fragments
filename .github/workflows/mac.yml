@@ -1,0 +1,17 @@
+name: Build Fragments for Mac
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash TestMac.command
+      - run: |
+          test -s dist/Fragments.app/Contents/Resources/Scenes.png
+          ditto -c -k --keepParent dist/Fragments.app dist/Fragments-app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fragments-local-signature
+          path: dist/Fragments-app.zip

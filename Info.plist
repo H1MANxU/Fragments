@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>Fragments</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.fragments.desktop</string>
+	<key>CFBundleName</key>
+	<string>Fragments</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.0.8</string>
+	<key>CFBundleVersion</key>
+	<string>12</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSMultipleInstancesProhibited</key>
+	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Fragments reads your next timed event for the calendar tile when you enable it.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Fragments reads playback timing and song metadata from your chosen browser.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

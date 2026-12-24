@@ -1,0 +1,4 @@
+module DeskCore {
+    header "DeskCore.h"
+    export *
+}

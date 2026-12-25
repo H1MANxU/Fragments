@@ -12,6 +12,7 @@ int fd_free(FDRect box, const FDRect *neighbors, int count, double gap);
 int fd_place(FDGrid grid, FDRect *box, const FDRect *neighbors, int count);
 int fd_minutes_since(int hour, int minute, int target);
 int fd_remaining(double deadline, double now, int paused);
+int fd_focus_duration(int minutes, int seconds);
 typedef struct { uint64_t active, idle; double memory; int battery; } FDSample;
 FDSample fd_sample(void);
 #endif

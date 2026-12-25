@@ -344,17 +344,65 @@ extension TileInspector {
             }
         }
         if tile.type == .focus {
-            Text("Session length")
-            HStack {
-                ForEach([5,15,25,50],id:\.self) { mins in
-                    Button("\(mins)m") { store.setFocus(FocusSession(duration:mins*60,paused:mins*60)) }
-                        .help("Reset to \(mins) minutes")
-                }
-            }.controlSize(.small)
+            FocusDurationEditor()
         }
 
         if tile.type == .clock { Toggle("12-hour clock",isOn:$store.board.twelveHour) }
         if [.weather,.clock,.calendar].contains(tile.type) { Button("Connected services…") { store.tab = 1 } }
         if tile.type == .note { Text("Write on the desktop. Your note saves locally.").font(.caption) }
+    }
+}
+
+
+private final class FocusDurationDraft: ObservableObject {
+    @Published var minutes = ""
+    @Published var seconds = ""
+    func load(_ duration: Int) {
+        minutes = String(max(0,duration)/60)
+        seconds = String(max(0,duration)%60)
+    }
+}
+
+private struct FocusDurationEditor: View {
+    @EnvironmentObject var store: Store
+    @StateObject private var draft = FocusDurationDraft()
+    private var custom: Int? {
+        FocusSession.customDuration(minutes:draft.minutes,seconds:draft.seconds)
+    }
+    private func apply(_ duration: Int) {
+        if store.setFocusDuration(duration) { draft.load(duration) }
+    }
+    var body: some View {
+        VStack(alignment:.leading,spacing:8) {
+            Text("Session length")
+            HStack(spacing:4) {
+                ForEach([1,5,15,25,50],id:\.self) { mins in
+                    Button("\(mins)m") { apply(mins*60) }
+                        .help("Reset to \(mins) minutes")
+                }
+            }.controlSize(.small)
+            HStack(alignment:.bottom,spacing:8) {
+                VStack(alignment:.leading,spacing:3) {
+                    Text("Minutes").font(.caption)
+                    TextField("0",text:$draft.minutes).textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Custom focus minutes")
+                }
+                VStack(alignment:.leading,spacing:3) {
+                    Text("Seconds").font(.caption)
+                    TextField("0",text:$draft.seconds).textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Custom focus seconds")
+                }
+                Button("Set") { if let custom { apply(custom) } }
+                    .disabled(custom == nil)
+                    .help("Set and reset the timer to this duration")
+            }
+            if custom == nil {
+                Text("Enter 1 second–24 hours. Seconds: 0–59.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { draft.load(store.focus.duration) }
+        .onChange(of:store.focus.duration) { _, duration in draft.load(duration) }
+        .onSubmit { if let custom { apply(custom) } }
     }
 }

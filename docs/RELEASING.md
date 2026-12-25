@@ -9,8 +9,8 @@ The existing local Build.command and macOS CI remain unchanged. Release.command 
 3. Tag the same version, for example:
 
    ```bash
-   git tag v3.0.8
-   git push origin v3.0.8
+   git tag v3.0.9
+   git push origin v3.0.9
    ```
 
 4. Open Actions → Universal macOS release. A successful run creates a draft release containing the universal ZIP and checksum. Review the assets, then publish the draft in Releases. Only users with access to the repository can download from a private repository.
@@ -65,7 +65,7 @@ Run one at a time and paste the clipboard into the matching secret field. Clear 
 ## Verification
 
 ```bash
-shasum -a 256 -c Fragments-3.0.8-universal.zip.sha256
+shasum -a 256 -c Fragments-3.0.9-universal.zip.sha256
 xcrun lipo -archs Fragments.app/Contents/MacOS/Fragments
 codesign --verify --deep --strict Fragments.app
 spctl --assess --type execute --verbose Fragments.app

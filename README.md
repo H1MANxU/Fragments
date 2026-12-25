@@ -36,6 +36,7 @@ No Xcode is needed for a prebuilt release. Check the release notes to see whethe
 ## Using Fragments
 
 - **Studio:** add tiles, drag the handles to resize, and choose background, opacity, crop, blur, darkness and text color.
+- **Focus:** choose a preset or enter a custom duration in Studio (1 second to 24 hours). The menu bar displays remaining time while running. At zero, Fragments rings for up to 20 seconds while running. Dismiss the alarm from the Focus tile or the F menu. Enable Notifications for Fragments for completion alerts, including a notification sound when allowed. A muted Mac or sleep can delay or suppress alerts.
 - **Layouts:** save named layouts from My layouts. Recent layouts restore previous arrangements. The latest layout is saved automatically.
 - **Music:** open YouTube Music in Brave or Chrome, then connect the browser in the tile. Playback continues in the browser. macOS may request automation or media-key permissions for controls. Local music is also supported.
 - **Wallpaper:** only applying wallpaper changes the system wallpaper. Stop the optional video wallpaper or quit Fragments to stop it.

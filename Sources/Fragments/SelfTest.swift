@@ -111,6 +111,52 @@ enum SelfTest {
         try check(focus.remaining(now.addingTimeInterval(900)) == 1375,"Focus pause")
         focus.toggle(now:now.addingTimeInterval(900))
         try check(focus.remaining(now.addingTimeInterval(3000)) == 0,"Focus expiry")
+        try check(!focus.finishIfDue(now:now.addingTimeInterval(1000)),"Focus must not finish early")
+        try check(focus.finishIfDue(now:now.addingTimeInterval(3000)),"Focus consumed on expiry")
+        try check(focus.end == nil && focus.paused == 0,"Focus completion state")
+        try check(!focus.finishIfDue(now:now.addingTimeInterval(4000)),"No repeated completion")
+        focus.toggle(now:now.addingTimeInterval(4000))
+        try check(focus.remaining(now.addingTimeInterval(4000)) == 1500,"Restart after completion")
+        focus.toggle(now:now.addingTimeInterval(4100))
+        try check(!focus.finishIfDue(now:now.addingTimeInterval(9000)),"Paused timer must not ring")
+        let store = Store(Board(),persistent:false)
+        store.setFocus(FocusSession(duration:60,paused:60,end:now.addingTimeInterval(60)))
+        try check(store.completeFocusIfDue(now:now.addingTimeInterval(60)),"Store detects completion")
+        try check(!store.completeFocusIfDue(now:now.addingTimeInterval(61)),"Store completes exactly once")
+        try check(!store.focusAlarmActive,"Test mode must not play alarm")
+        try check(FocusSession.customDuration(minutes:"17",seconds:"30") == 1050,"Custom duration")
+        try check(FocusSession.customDuration(minutes:"",seconds:"15") == 15,"Seconds-only duration")
+        try check(FocusSession.customDuration(minutes:"1440",seconds:"0") == 86400,"Maximum duration")
+        for (minutes,seconds) in [("0","0"),("1","60"),("-1","5"),("1440","1"),("bad","10"),("99999999999","0")] {
+            try check(FocusSession.customDuration(minutes:minutes,seconds:seconds) == nil,"Reject invalid duration")
+        }
+        guard let index = store.board.tiles.firstIndex(where:{$0.type == .focus}) else { throw Failure("Missing Focus tile") }
+        var gif = TileBackground()
+        gif.kind = .gif
+        gif.file = UUID().uuidString + ".gif"
+        gif.opacity = 0.8
+        gif.darkness = 0.52
+        gif.blur = 3
+        gif.text = TileColour(0.9,0.8,0.7)
+        store.board.tiles[index].background = gif
+        let originalTiles = store.board.tiles
+        try check(store.setFocusDuration(1050),"Set custom duration")
+        try check(store.focus.duration == 1050 && store.focus.remaining(now) == 1050,"Duration reset")
+        try check(store.board.tiles == originalTiles,"Duration changed tile or background")
+        try check(!store.setFocusDuration(86401),"Reject excessive store duration")
+        var active = store.focus
+        active.toggle(now:now)
+        store.setFocus(active)
+        active.toggle(now:now.addingTimeInterval(5))
+        store.setFocus(active)
+        active.toggle(now:now.addingTimeInterval(10))
+        store.setFocus(active)
+        try check(store.completeFocusIfDue(now:now.addingTimeInterval(2000)),"Custom duration completes")
+        try check(store.board.tiles == originalTiles,"Start, pause, resume or completion changed GIF")
+        store.setFocusDuration(1050)
+        try check(store.board.tiles == originalTiles,"Reset changed GIF")
+        let savedFocus = try JSONDecoder().decode(Board.self,from:JSONEncoder().encode(store.board))
+        try check(savedFocus.focus?.duration == 1050 && savedFocus.tiles == originalTiles,"Duration and GIF persistence")
     }
 
     private static func persistence() throws {

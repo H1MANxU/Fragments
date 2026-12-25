@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import UserNotifications
 import UniformTypeIdentifiers
 
@@ -56,6 +57,53 @@ final class Store: ObservableObject {
     }
     private var pending: DispatchWorkItem?
     private lazy var center = UNUserNotificationCenter.current()
+    @Published private(set) var focusAlarmActive = false
+    private var focusAlarmTimer: Timer?
+    private var focusAlarmSound: NSSound?
+    private var focusAlarmDeadline: Date?
+    private func ringFocusAlarm() {
+        guard persistent else { return }
+        dismissFocusAlarm()
+        focusAlarmActive = true
+        focusAlarmDeadline = Date().addingTimeInterval(20)
+        focusAlarmSound = NSSound(named:"Glass")
+        playFocusSound()
+        let timer = Timer(timeInterval:2, repeats:true) { [weak self] _ in
+            guard let self = self else { return }
+            if let limit = self.focusAlarmDeadline, Date() < limit {
+                self.playFocusSound()
+            } else {
+                self.dismissFocusAlarm()
+            }
+        }
+        focusAlarmTimer = timer
+        RunLoop.main.add(timer, forMode:.common)
+    }
+    private func playFocusSound() {
+        if let sound = focusAlarmSound {
+            sound.stop()
+            if sound.play() { return }
+        }
+        NSSound.beep()
+    }
+    func dismissFocusAlarm() {
+        focusAlarmTimer?.invalidate()
+        focusAlarmTimer = nil
+        focusAlarmSound?.stop()
+        focusAlarmSound = nil
+        focusAlarmDeadline = nil
+        if focusAlarmActive { focusAlarmActive = false }
+    }
+
+    @discardableResult
+    func completeFocusIfDue(now: Date = Date()) -> Bool {
+        var done = focus
+        guard done.finishIfDue(now:now) else { return false }
+        board.focus = done
+        save()
+        ringFocusAlarm()
+        return true
+    }
 
     let persistent: Bool
     @Published var pendingPhotos = 0
@@ -140,18 +188,22 @@ final class Store: ObservableObject {
     }
     private func notify(_ task: Reminder) {
         guard persistent else { return }
-        center.requestAuthorization(options:[.alert]) { granted, _ in
+        let options: UNAuthorizationOptions = task.id == "fragments.focus" ? [.alert,.sound] : [.alert]
+        center.requestAuthorization(options:options) { granted, _ in
             DispatchQueue.main.async {
                 if task.id == "fragments.focus" {
                     guard self.focus.end == task.due else { return }
                 } else if !self.board.reminders.contains(where: { $0.id == task.id }) { return }
                 guard granted else {
-                    self.warning = "Reminder saved here. Enable Fragments in System Settings → Notifications for banners."
+                    self.warning = task.id == "fragments.focus"
+                        ? "Focus will ring while Fragments is running. Enable Notifications for Fragments for completion alerts."
+                        : "Reminder saved here. Enable Fragments in System Settings → Notifications for banners."
                     return
                 }
                 let content = UNMutableNotificationContent()
                 content.title = "Fragments"
                 content.body = task.text
+                if task.id == "fragments.focus" { content.sound = .default }
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval:max(1,task.due.timeIntervalSinceNow),repeats:false)
                 self.center.add(UNNotificationRequest(identifier:task.id,content:content,trigger:trigger)) { error in
                     if let error { DispatchQueue.main.async { self.warning = error.localizedDescription } }
@@ -161,10 +213,26 @@ final class Store: ObservableObject {
     }
     func setFocus(_ value: FocusSession) {
         let key = "fragments.focus"
-        if persistent { center.removePendingNotificationRequests(withIdentifiers:[key]) }
+        dismissFocusAlarm()
+        if persistent {
+            center.removePendingNotificationRequests(withIdentifiers:[key])
+            center.removeDeliveredNotifications(withIdentifiers:[key])
+        }
         board.focus = value
         if let due = value.end { notify(Reminder(id:key,text:"Focus complete. Take a break.",due:due)) }
         save()
     }
-    func toggleFocus() { var value = focus; value.toggle(); setFocus(value) }
+    @discardableResult
+    func setFocusDuration(_ seconds: Int) -> Bool {
+        guard (1...86400).contains(seconds) else { return false }
+        setFocus(FocusSession(duration:seconds,paused:seconds))
+        return true
+    }
+    func toggleFocus() {
+        if focusAlarmActive { dismissFocusAlarm(); return }
+        if completeFocusIfDue() { return }
+        var value = focus
+        value.toggle()
+        setFocus(value)
+    }
 }

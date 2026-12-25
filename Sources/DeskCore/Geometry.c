@@ -90,6 +90,12 @@ int fd_minutes_since(int hour, int minute, int target) {
     return (1440 + hour*60 + minute - target)%1440;
 }
 
+int fd_focus_duration(int minutes, int seconds) {
+    if (minutes < 0 || minutes > 1440 || seconds < 0 || seconds > 59) return 0;
+    int total = minutes * 60 + seconds;
+    return total >= 1 && total <= 86400 ? total : 0;
+}
+
 int fd_remaining(double deadline, double now, int paused) {
     return deadline>0 ? (int)clamp(ceil(deadline-now),0,86400) : paused;
 }

@@ -24,9 +24,10 @@ struct FocusTile: View {
                             .lineLimit(1).minimumScaleFactor(0.6).monospacedDigit()
                         Spacer(minLength:0)
                         Button { store.toggleFocus() } label: {
-                            Image(systemName:session.end != nil && seconds > 0 ? "pause.circle.fill" : "play.circle.fill")
+                            Image(systemName:store.focusAlarmActive ? "bell.slash.circle.fill" :
+                                (session.end != nil && seconds > 0 ? "pause.circle.fill" : "play.circle.fill"))
                                 .font(.system(size:min(34,g.size.height*0.22)))
-                        }.buttonStyle(.plain).help("Start or pause")
+                        }.buttonStyle(.plain).help(store.focusAlarmActive ? "Dismiss Focus alarm" : "Start or pause")
                     }.padding(.horizontal,14).padding(.vertical,8).foregroundStyle(background.textColor ?? Color.paper)
                 }
             }

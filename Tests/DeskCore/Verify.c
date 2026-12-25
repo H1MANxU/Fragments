@@ -51,5 +51,16 @@ int main(void) {
         int seconds=fd_remaining(11800.25,1000.25+elapsed,0);
         assert(seconds==(elapsed<10800 ? 10800-elapsed : 0));
     }
-    puts("PASS: 90,000 drags, snapping, collisions, placement, compact layouts, 2,073,600 clock pairs and timer expiry");
+    for (int m=-1;m<=1441;m++) for (int s=-1;s<=60;s++) {
+        int total=m*60+s;
+        int expected=(m>=0 && m<=1440 && s>=0 && s<=59 && total>=1 && total<=86400) ? total : 0;
+        int duration=fd_focus_duration(m,s);
+        assert(duration==expected);
+        if (duration) {
+            assert(fd_remaining(1000+duration,1000,0)==duration);
+            assert(fd_remaining(1000+duration,1000+duration,0)==0);
+        }
+    }
+    assert(fd_focus_duration(2147483647,59)==0);
+    puts("PASS: 90,000 drags, snapping, collisions, placement, compact layouts, 2,073,600 clock pairs, timer expiry and 89,466 custom durations");
 }

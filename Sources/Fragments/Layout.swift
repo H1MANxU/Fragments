@@ -94,8 +94,25 @@ struct FocusSession: Codable {
     var duration = 1500
     var paused = 1500
     var end: Date?
+    static func customDuration(minutes: String, seconds: String) -> Int? {
+        func parse(_ text: String) -> Int32? {
+            let clean = text.trimmingCharacters(in:.whitespacesAndNewlines)
+            return clean.isEmpty ? 0 : Int32(clean)
+        }
+        guard let m = parse(minutes), let s = parse(seconds) else { return nil }
+        let total = Int(fd_focus_duration(m,s))
+        return total > 0 ? total : nil
+    }
     func remaining(_ date: Date = Date()) -> Int {
         Int(fd_remaining(end?.timeIntervalSince1970 ?? 0,date.timeIntervalSince1970,Int32(clamping:paused)))
+    }
+    // Consume an expired deadline exactly once, including after sleep or relaunch.
+    @discardableResult
+    mutating func finishIfDue(now: Date = Date()) -> Bool {
+        guard let deadline = end, deadline <= now else { return false }
+        end = nil
+        paused = 0
+        return true
     }
     mutating func toggle(now: Date = Date()) {
         let left = remaining(now)

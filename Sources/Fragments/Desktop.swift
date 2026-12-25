@@ -42,6 +42,7 @@ final class Desktop: NSObject, NSApplicationDelegate, UNUserNotificationCenterDe
     private var scheduled = false
     private var settings: NSWindow!
     private var status: NSStatusItem!
+    private var focusAlarmItem: NSMenuItem?
     private var store: Store!
     // Optional progress signal for Launch.command. Only a locally generated UUID
     // is accepted, and failure to write the temporary file never blocks startup.
@@ -100,6 +101,11 @@ final class Desktop: NSObject, NSApplicationDelegate, UNUserNotificationCenterDe
         let entry = NSMenuItem(title:"Layouts",action:nil,keyEquivalent:"")
         entry.submenu = profiles
         menu.insertItem(entry,at:1)
+        let alarmItem = NSMenuItem(title:"Dismiss Focus alarm", action:#selector(dismissFocusAlarm), keyEquivalent:"")
+        alarmItem.target = self
+        alarmItem.isHidden = true
+        menu.insertItem(alarmItem,at:1)
+        focusAlarmItem = alarmItem
         status.menu = menu
         let editMenu = NSMenu()
         let edit = NSMenuItem(title:"Edit",action:nil,keyEquivalent:"")
@@ -145,7 +151,9 @@ final class Desktop: NSObject, NSApplicationDelegate, UNUserNotificationCenterDe
         settings.center()
         settings.setFrameAutosaveName("FragmentsStudio")
         NSWorkspace.shared.notificationCenter.addObserver(self,selector:#selector(appChanged(_:)),name:NSWorkspace.didActivateApplicationNotification,object:nil)
-        clock = Timer.scheduledTimer(timeInterval:1,target:self,selector:#selector(onTimer(_:)),userInfo:nil,repeats:true)
+        let timer = Timer(timeInterval:1,target:self,selector:#selector(onTimer(_:)),userInfo:nil,repeats:true)
+        clock = timer
+        RunLoop.main.add(timer,forMode:.common)
         tick()
         openStudio()
         DispatchQueue.main.async { [weak self] in
@@ -170,12 +178,17 @@ final class Desktop: NSObject, NSApplicationDelegate, UNUserNotificationCenterDe
             store.weather.refresh(store.board.city)
             store.events.reload(store.board.agenda == true)
         }
-        if let end = store.focus.end, end <= now {
-            var done = store.focus
-            done.end = nil
-            done.paused = 0
-            store.board.focus = done
+        store.completeFocusIfDue(now:now)
+        let focus = store.focus
+        if store.focusAlarmActive || (focus.end == nil && focus.paused == 0) {
+            status.button?.title = " F · Done"
+        } else if focus.end != nil {
+            let left = focus.remaining(now)
+            status.button?.title = String(format:" F · %02d:%02d",left/60,left%60)
+        } else {
+            status.button?.title = " F"
         }
+        focusAlarmItem?.isHidden = !store.focusAlarmActive
         if sampleCounter%3 == 0 && (!store.hidden || settings.isVisible) && store.board.tiles.contains(where:{ $0.type == .status }) {
             store.metrics.sample()
         }
@@ -323,10 +336,12 @@ final class Desktop: NSObject, NSApplicationDelegate, UNUserNotificationCenterDe
             openStudio()
         }
     }
+    @objc func dismissFocusAlarm() { store.dismissFocusAlarm(); focusAlarmItem?.isHidden = true }
     @objc func files() { NSWorkspace.shared.open(Storage.root) }
     @objc func quit() { NSApp.terminate(nil) }
     func applicationWillTerminate(_ notification: Notification) {
         clock?.invalidate()
+        store?.dismissFocusAlarm()
         videoView?.stop()
         store?.save()
     }

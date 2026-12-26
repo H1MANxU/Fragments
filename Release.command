@@ -40,7 +40,9 @@ done
 binary="$app/Contents/MacOS/Fragments"
 xcrun lipo -create "$work/arm64/Fragments" "$work/x86_64/Fragments" -output "$binary"
 chmod +x "$binary"
-xcrun lipo -verify_arch arm64 x86_64 "$binary"
+archs="$(xcrun lipo -archs "$binary")"
+echo "Architectures: $archs"
+[[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || exit 1
 xcrun lipo -info "$binary"
 cp Info.plist "$app/Contents/Info.plist"
 cp Sources/Fragments/Resources/Scenes.png "$app/Contents/Resources/"
@@ -73,4 +75,4 @@ ditto -c -k --keepParent "$app" "$work/$name"
 (cd "$work"; shasum -a 256 "$name" > "$name.sha256"; shasum -a 256 -c "$name.sha256")
 mkdir -p dist/release
 mv "$work/$name" "$work/$name.sha256" dist/release/
-echo "Release: dist/release/$name"
+echo "Release: dist/release/$name"\n
